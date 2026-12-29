@@ -1,1 +1,2 @@
 Execution command: ../../berrycpt WAVEDER --enefile EIGENVAL --efermiev 11.97
+expected_output/qmetric_ij.dat was generated with gfortran (-O2).

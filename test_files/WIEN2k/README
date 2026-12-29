@@ -1,1 +1,2 @@
 Execution command: ../../berrycpt CoSi-berrycpt.mommat2 CoSi-berrycpt.mommat2up CoSi-berrycpt.mommat2dn --enefile CoSi-berrycpt.energyso --efermiry 0.8782005017
+expected_output/qmetric_ij.dat was generated with gfortran (-O2).
