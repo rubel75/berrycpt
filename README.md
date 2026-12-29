@@ -70,43 +70,43 @@ The matrix-element and eigenvalue files used in one BerryCPT calculation
 must originate from the same DFT calculation.
 
 The number of unoccupied bands must be convergence-tested. Contributions
-from remote bands decrease as $1/(\Delta E)^2$ for Berry curvature, but
-only as $1/\Delta E$ for OAM and generalized OAM. Consequently, OAM
+from remote bands decrease as $`1/(\Delta E)^2`$ for Berry curvature, but
+only as $`1/\Delta E`$ for OAM and generalized OAM. Consequently, OAM
 normally requires a larger energy window than Berry curvature.
 
 ### Matrix elements and limitations
 
 All quantities are built from velocity matrix elements
-$v_{\alpha,nn'} = \langle u_{n\mathbf{k}} | \hat{v}_\alpha | u_{n'\mathbf{k}} \rangle$
-between cell-periodic Bloch states at the same $\mathbf{k}$.
+$`v_{\alpha,nn'} = \langle u_{n\mathbf{k}} | \hat{v}_\alpha | u_{n'\mathbf{k}} \rangle`$
+between cell-periodic Bloch states at the same $`\mathbf{k}`$.
 
 WIEN2k (`OPTIC`) writes momentum matrix elements
-$\mathbf{p}_{nn'} = \langle u_{n\mathbf{k}} | -\mathrm{i}\hbar\nabla | u_{n'\mathbf{k}} \rangle$
-and, with SOC, their spin-diagonal parts $\mathbf{p}^{\uparrow\uparrow}_{nn'}$ and
-$\mathbf{p}^{\downarrow\downarrow}_{nn'}$, with
-$\mathbf{p}_{nn'} = \mathbf{p}^{\uparrow\uparrow}_{nn'} + \mathbf{p}^{\downarrow\downarrow}_{nn'}$
+$`\mathbf{p}_{nn'} = \langle u_{n\mathbf{k}} | -\mathrm{i}\hbar\nabla | u_{n'\mathbf{k}} \rangle`$
+and, with SOC, their spin-diagonal parts $`\mathbf{p}^{\uparrow\uparrow}_{nn'}`$ and
+$`\mathbf{p}^{\downarrow\downarrow}_{nn'}`$, with
+$`\mathbf{p}_{nn'} = \mathbf{p}^{\uparrow\uparrow}_{nn'} + \mathbf{p}^{\downarrow\downarrow}_{nn'}`$
 (WIEN2k 24.1, `SRC_optic/sph-UP.F` and `outmat.f`). BerryCPT converts them as
-$\mathbf{v}_{nn'} = \mathbf{p}_{nn'}/m_0$. This has the following consequences:
+$`\mathbf{v}_{nn'} = \mathbf{p}_{nn'}/m_0`$. This has the following consequences:
 
 - The conversion holds only for a local potential. A nonlocal potential
-  $\hat{V}_\mathrm{NL}$ adds $(\mathrm{i}/\hbar)[\hat{V}_\mathrm{NL},\hat{\mathbf{r}}]$
+  $`\hat{V}_\mathrm{NL}`$ adds $`(\mathrm{i}/\hbar)[\hat{V}_\mathrm{NL},\hat{\mathbf{r}}]`$
   to the velocity operator, which WIEN2k does not provide. WIEN2k calculations
   with BerryCPT are therefore restricted to semilocal exchange-correlation
   functionals and exclude hybrid functionals.
 - With SOC, the matrix elements are taken between spinor states, so SOC enters
   through the wave functions. The spin-orbit correction to the velocity
-  operator itself, $(\hbar/4m_0^2c_0^2)\,\hat{\boldsymbol{\sigma}}\times\nabla V$,
+  operator itself, $`(\hbar/4m_0^2c_0^2)\,\hat{\boldsymbol{\sigma}}\times\nabla V`$,
   is not included.
 
 VASP (`WAVEDER`) provides the derivative overlaps in the form
-$\langle u_{n\mathbf{k}} | -\mathrm{i}\nabla_{\mathbf{k}} u_{n'\mathbf{k}} \rangle = -\mathbf{r}_{nn'}$,
-where $\mathbf{r}_{nn'} = \mathrm{i}\langle u_{n\mathbf{k}} | \nabla_{\mathbf{k}} u_{n'\mathbf{k}} \rangle$
+$`\langle u_{n\mathbf{k}} | -\mathrm{i}\nabla_{\mathbf{k}} u_{n'\mathbf{k}} \rangle = -\mathbf{r}_{nn'}`$,
+where $`\mathbf{r}_{nn'} = \mathrm{i}\langle u_{n\mathbf{k}} | \nabla_{\mathbf{k}} u_{n'\mathbf{k}} \rangle`$
 are the dipole matrix elements. They include the nonlocal projector augmented-wave
 terms, so the resulting matrix elements are velocity matrix elements. This
-convention, including the factor $-\mathrm{i}$, is the one defined in the VASP 6.6.1
+convention, including the factor $`-\mathrm{i}`$, is the one defined in the VASP 6.6.1
 source (`linear_optics.F`). The VASP wiki page on `WAVEDER` (revision of
 15 April 2026, read 11 November 2026) gives the overlap without the factor
-$-\mathrm{i}$. BerryCPT follows the source code. BerryCPT uses
+$`-\mathrm{i}`$. BerryCPT follows the source code. BerryCPT uses
 
 ```math
 \mathbf{v}_{nn'} = \frac{\mathrm{i}}{\hbar}\left(E_{n} - E_{n'}\right)\mathbf{r}_{nn'} ,
@@ -299,9 +299,9 @@ Both tests use CoSi. The WIEN2k test (SOC with spin-resolved matrix elements) pr
 
 ## Degenerate bands
 
-Bands are assigned to contiguous degenerate groups at every k-point and spin channel. Adjacent bands are grouped when their energy separation does not exceed $10^{-5}$ Ha. This tolerance is fixed in the code (`energy_tolerance` in `berrycpt.f90`).
+Bands are assigned to contiguous degenerate groups at every k-point and spin channel. Adjacent bands are grouped when their energy separation does not exceed $`10^{-5}`$ Ha. This tolerance is fixed in the code (`energy_tolerance` in `berrycpt.f90`).
 
-For an isolated band, BerryCPT evaluates the usual band-resolved perturbation-theory expression (see [Output conventions](#output-conventions)). For a degenerate group $D$, it constructs a Hermitian effective matrix within the group from the couplings to all states $n' \notin D$ and reports its eigenvalues. For the Berry curvature,
+For an isolated band, BerryCPT evaluates the usual band-resolved perturbation-theory expression (see [Output conventions](#output-conventions)). For a degenerate group $`D`$, it constructs a Hermitian effective matrix within the group from the couplings to all states $`n' \notin D`$ and reports its eigenvalues. For the Berry curvature,
 
 ```math
 M_{nm}^{\Omega} = \mathrm{i}\hbar^2 \sum_{n' \notin D}
@@ -319,7 +319,7 @@ M_{nm}^{L} = \frac{\mathrm{i} m_0 \hbar}{2} \sum_{n' \notin D}
 \qquad n, m \in D .
 ```
 
-For a single band ($n = m$) both reduce to the non-degenerate expressions. The reported values inside a degenerate block are eigenvalues of the effective matrix, not expectation values attached to the original unrotated DFT eigenvectors.
+For a single band ($`n = m`$) both reduce to the non-degenerate expressions. The reported values inside a degenerate block are eigenvalues of the effective matrix, not expectation values attached to the original unrotated DFT eigenvectors.
 
 The target-band cutoff is adjusted so that it never divides a degenerate group. For WIEN2k, the initial target range is up to twice the largest occupied-band index, limited by the number of available bands. For VASP, the initial target range is read from `NBANDS_CDER` in `WAVEDER`.
 
@@ -331,17 +331,17 @@ The pseudovector component order is:
 yz, zx, xy
 ```
 
-These correspond to Voigt indices 4, 5, and 6, so that, for example, $\Omega_{xy,n}$ of a non-degenerate band is the $z$ component of the pseudovector $\boldsymbol{\Omega}_n$. For bands in degenerate blocks, see [Limitations](#limitations).
+These correspond to Voigt indices 4, 5, and 6, so that, for example, $`\Omega_{xy,n}`$ of a non-degenerate band is the $`z`$ component of the pseudovector $`\boldsymbol{\Omega}_n`$. For bands in degenerate blocks, see [Limitations](#limitations).
 
 Units and conventions:
 
-- Berry curvature and spin Berry curvature: bohr$^2$
-- OAM, spin-projected OAM, and generalized OAM: $\hbar$
-- Wave vectors include the factor $2\pi$. The Berry curvature therefore has the dimension of length squared, and its integral over a closed two-dimensional Brillouin zone equals $2\pi$ times the Chern number, $\int_\mathrm{BZ} \Omega_{xy}(\mathbf{k})\, d^2k = 2\pi C$.
+- Berry curvature and spin Berry curvature: bohr²
+- OAM, spin-projected OAM, and generalized OAM: $`\hbar`$
+- Wave vectors include the factor $`2\pi`$. The Berry curvature therefore has the dimension of length squared, and its integral over a closed two-dimensional Brillouin zone equals $`2\pi`$ times the Chern number, $`\int_\mathrm{BZ} \Omega_{xy}(\mathbf{k})\, d^2k = 2\pi C`$.
 
 The units are also stated in the header of every output file. Existing output files are replaced. Every output file contains a detailed header describing its columns, k-point organization, band ranges, degenerate-block labels, and units. At normal termination, BerryCPT prints a summary of the output files that were created and closed successfully.
 
-The expressions below are written in the same form as in the accompanying paper. The $\mathbf{k}$ label is omitted, and all matrix elements and energies refer to the same $\mathbf{k}$ point. Internally BerryCPT works with velocity matrix elements in Hartree atomic units ($\hbar = m_0 = 1$), where a WIEN2k momentum matrix element $\mathbf{p}_{nn'}$ and the velocity $\mathbf{p}_{nn'}/m_0$ have the same numerical value.
+The expressions below are written in the same form as in the accompanying paper. The $`\mathbf{k}`$ label is omitted, and all matrix elements and energies refer to the same $`\mathbf{k}`$ point. Internally BerryCPT works with velocity matrix elements in Hartree atomic units ($`\hbar = m_0 = 1`$), where a WIEN2k momentum matrix element $`\mathbf{p}_{nn'}`$ and the velocity $`\mathbf{p}_{nn'}/m_0`$ have the same numerical value.
 
 ### Ordinary Berry curvature
 
@@ -353,7 +353,7 @@ bcurv_ij[-up/-dn].dat
 
 The optional suffix identifies an ordinary spin channel, for example a collinear VASP spin channel or a separately processed WIEN2k `up` or `dn` input.
 
-For an isolated band $n$,
+For an isolated band $`n`$,
 
 ```math
 \Omega_{\alpha\beta,n} = -2\hbar^2 \,\mathrm{Im} \sum_{n' \neq n}
@@ -373,15 +373,15 @@ The final record for each k-point has `band = 0` and `block = 0`. It contains th
 \Omega_{\alpha\beta} = \sum_{n} f_{n}\, \Omega_{\alpha\beta,n} ,
 ```
 
-where $f_n$ are the occupations (step-function or from the DFT calculation).
+where $`f_n`$ are the occupations (step-function or from the DFT calculation).
 
-All bands of a degenerate group must have the same occupation. The couplings between the members of the group are left out, which is exact only for equal occupations, and the reported eigenvalues do not belong to particular DFT bands. A group $D$ of $N_D$ bands then contributes $f_D\,\mathrm{Tr}\,M^{\Omega}$ to the total, with
+All bands of a degenerate group must have the same occupation. The couplings between the members of the group are left out, which is exact only for equal occupations, and the reported eigenvalues do not belong to particular DFT bands. A group $`D`$ of $`N_D`$ bands then contributes $`f_D\,\mathrm{Tr}\,M^{\Omega}`$ to the total, with
 
 ```math
 f_D = \frac{1}{N_D} \sum_{n \in D} f_n .
 ```
 
-If the occupations within a group differ, BerryCPT distributes the electrons equally over the group in this way. When they differ by more than $10^{-5}$, it also prints a warning with the k-point, band indices, energies, and occupations before and after. This can happen when the DFT code fills a partially occupied group unevenly, or when the Fermi energy falls within the energy spread of a group.
+If the occupations within a group differ, BerryCPT distributes the electrons equally over the group in this way. When they differ by more than $`10^{-5}`$, it also prints a warning with the k-point, band indices, energies, and occupations before and after. This can happen when the DFT code fills a partially occupied group unevenly, or when the Fermi energy falls within the energy spread of a group.
 
 ### Spin-resolved Berry-curvature quantities
 
@@ -393,7 +393,7 @@ bcurv_ij-dn.dat
 bcurv_ij-up-dn.dat
 ```
 
-The file `bcurv_ij-up-dn.dat` contains the $\sigma_z$ spin Berry curvature
+The file `bcurv_ij-up-dn.dat` contains the $`\sigma_z`$ spin Berry curvature
 
 ```math
 \Omega^{(\sigma_z)}_{\alpha\beta,n} = -2\hbar^2 \,\mathrm{Im} \sum_{n' \neq n}
@@ -402,9 +402,9 @@ The file `bcurv_ij-up-dn.dat` contains the $\sigma_z$ spin Berry curvature
 J^{(\sigma_z)}_{\alpha,nn'} = v^{\uparrow\uparrow}_{\alpha,nn'} - v^{\downarrow\downarrow}_{\alpha,nn'} ,
 ```
 
-where $J^{(\sigma_z)}_{\alpha,nn'}$ is the matrix element of the $\sigma_z$-normalized spin current operator $\hat{J}^{(\sigma_z)}_\alpha = \frac{1}{2}\{\hat{v}_\alpha, \hat{\sigma}_z\}$. The physical spin current, associated with $\hat{s}_z = (\hbar/2)\hat{\sigma}_z$, is larger by the factor $\hbar/2$. The spin Berry curvature depends on the choice of the spin quantization axis set in the WIEN2k SOC calculation.
+where $`J^{(\sigma_z)}_{\alpha,nn'}`$ is the matrix element of the $`\sigma_z`$-normalized spin current operator $`\hat{J}^{(\sigma_z)}_\alpha = \frac{1}{2}\{\hat{v}_\alpha, \hat{\sigma}_z\}`$. The physical spin current, associated with $`\hat{s}_z = (\hbar/2)\hat{\sigma}_z`$, is larger by the factor $`\hbar/2`$. The spin Berry curvature depends on the choice of the spin quantization axis set in the WIEN2k SOC calculation.
 
-The files `bcurv_ij-up.dat` and `bcurv_ij-dn.dat` contain the spin-up and spin-down contributions, obtained by replacing $J^{(\sigma_z)}_{\alpha,nn'}$ with $v^{\uparrow\uparrow}_{\alpha,nn'}$ or $v^{\downarrow\downarrow}_{\alpha,nn'}$. Their difference is the $\sigma_z$ spin Berry curvature.
+The files `bcurv_ij-up.dat` and `bcurv_ij-dn.dat` contain the spin-up and spin-down contributions, obtained by replacing $`J^{(\sigma_z)}_{\alpha,nn'}`$ with $`v^{\uparrow\uparrow}_{\alpha,nn'}`$ or $`v^{\downarrow\downarrow}_{\alpha,nn'}`$. Their difference is the $`\sigma_z`$ spin Berry curvature.
 
 For non-degenerate bands, linear combinations of these quantities follow directly from the operator definitions. Inside a degenerate block, the three effective matrices are diagonalized separately. Their ordered eigenvalues must not be combined band by band. Linear relations remain valid at the matrix level and for block traces.
 
@@ -416,7 +416,7 @@ Output file:
 oam_ij[-up/-dn].dat
 ```
 
-For an isolated band $n$,
+For an isolated band $`n`$,
 
 ```math
 L_{\alpha\beta,n} = 2 m_0 \hbar \,\mathrm{Im} \sum_{n' \neq n}
@@ -454,7 +454,7 @@ L^{(\sigma_z\uparrow)}_{\alpha\beta,n} \approx 2 m_0 \hbar \,\mathrm{Im} \sum_{n
 \frac{v^{\uparrow\uparrow}_{\alpha,nn'}\, v^{\uparrow\uparrow}_{\beta,n'n}}{E_{n} - E_{n'}} .
 ```
 
-This is an approximation. For spinors that are not spin-pure, the spin-up and spin-down projections evaluated in this way do not add up to the ordinary OAM, $L^{(\sigma_z\uparrow)} + L^{(\sigma_z\downarrow)} \neq L$. The missing terms are the products $v^{\uparrow\uparrow}_{\alpha,nn'} v^{\downarrow\downarrow}_{\beta,n'n}$ and $v^{\downarrow\downarrow}_{\alpha,nn'} v^{\uparrow\uparrow}_{\beta,n'n}$, which enter $L$ but neither spin-projected sum.
+This is an approximation. For spinors that are not spin-pure, the spin-up and spin-down projections evaluated in this way do not add up to the ordinary OAM, $`L^{(\sigma_z\uparrow)} + L^{(\sigma_z\downarrow)} \neq L`$. The missing terms are the products $`v^{\uparrow\uparrow}_{\alpha,nn'} v^{\downarrow\downarrow}_{\beta,n'n}`$ and $`v^{\downarrow\downarrow}_{\alpha,nn'} v^{\uparrow\uparrow}_{\beta,n'n}`$, which enter $`L`$ but neither spin-projected sum.
 
 The output has the same band, block, and component structure as ordinary OAM.
 
@@ -466,7 +466,7 @@ Output file:
 goam_ij_nm[-up/-dn].dat
 ```
 
-For each component, BerryCPT writes the complete complex Hermitian matrix $L_{\alpha\beta,nm} = \langle u_{n} | \hat{L}_{\alpha\beta} | u_{m} \rangle$. The first matrix index is the bra-band index and the second is the ket-band index. The matrix remains in the original DFT eigenstate basis and is not diagonalized within degenerate blocks. Its off-diagonal elements therefore depend on the phases of the DFT eigenvectors, which each DFT code fixes arbitrarily at every $\mathbf{k}$ point. Only gauge-invariant combinations are physical: the diagonal elements of non-degenerate bands, $|L_{\alpha\beta,nm}|^2$ between non-degenerate bands, and the eigenvalues or traces of the sub-blocks belonging to degenerate subspaces.
+For each component, BerryCPT writes the complete complex Hermitian matrix $`L_{\alpha\beta,nm} = \langle u_{n} | \hat{L}_{\alpha\beta} | u_{m} \rangle`$. The first matrix index is the bra-band index and the second is the ket-band index. The matrix remains in the original DFT eigenstate basis and is not diagonalized within degenerate blocks. Its off-diagonal elements therefore depend on the phases of the DFT eigenvectors, which each DFT code fixes arbitrarily at every $`\mathbf{k}`$ point. Only gauge-invariant combinations are physical: the diagonal elements of non-degenerate bands, $`|L_{\alpha\beta,nm}|^2`$ between non-degenerate bands, and the eigenvalues or traces of the sub-blocks belonging to degenerate subspaces.
 
 BerryCPT evaluates
 
@@ -476,7 +476,7 @@ L_{\alpha\beta,nm} = \frac{\mathrm{i} m_0 \hbar}{2} \sum_{n'}
 \left[ \frac{Q_{n}(n')}{E_{n'} - E_{n}} + \frac{Q_{m}(n')}{E_{n'} - E_{m}} \right] .
 ```
 
-$Q_n(n')$ is zero when the intermediate state $n'$ belongs to the same degenerate block as the external state $n$, and one otherwise. $Q_m(n')$ is defined analogously. These factors exclude singular same-block intermediate-state couplings. The diagonal elements of a non-degenerate band reduce to the ordinary OAM.
+$`Q_n(n')`$ is zero when the intermediate state $`n'`$ belongs to the same degenerate block as the external state $`n`$, and one otherwise. $`Q_m(n')`$ is defined analogously. These factors exclude singular same-block intermediate-state couplings. The diagonal elements of a non-degenerate band reduce to the ordinary OAM.
 
 Only the upper triangle is calculated explicitly. The lower triangle is reconstructed by Hermitian conjugation. The full matrix is written using complex `(Re,Im)` fields.
 
@@ -536,7 +536,7 @@ Degenerate perturbation theory assumes that the degeneracy is not lifted at firs
 
 ### Degeneracy tolerance
 
-The blocks are formed with a fixed tolerance of $10^{-5}$ Ha (see [Degenerate bands](#degenerate-bands)). States that are split by less than the tolerance are treated as one block, so band-resolved values near band crossings may change with the tolerance. Integrated quantities are not affected when the merged states have the same occupation.
+The blocks are formed with a fixed tolerance of $`10^{-5}`$ Ha (see [Degenerate bands](#degenerate-bands)). States that are split by less than the tolerance are treated as one block, so band-resolved values near band crossings may change with the tolerance. Integrated quantities are not affected when the merged states have the same occupation.
 
 ### Approximations and validation
 
