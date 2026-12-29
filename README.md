@@ -164,6 +164,8 @@ Both explicit-Fermi-energy options are accepted for either input format. The exa
 
 For VASP, DFT occupations are read directly from `EIGENVAL`, and `--occfile` must not be supplied. For WIEN2k, `--dftocc` is incomplete without `--occfile`.
 
+A full band has occupation 2 when it holds both spins (no spin polarization and no SOC) and 1 otherwise. VASP writes occupations between 0 and 1 to `EIGENVAL` in both cases. BerryCPT therefore compares the sum of the occupations with the number of electrons in `EIGENVAL`, multiplies the occupations by 2 where needed, and prints the result. The k-point weights are not used, so this also works for band-structure calculations and for k-points with zero weight. The factor affects only totals over the occupied bands.
+
 Display the built-in help with:
 
 ```bash
