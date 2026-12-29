@@ -702,7 +702,7 @@ WRITE(*,'(A)') &
 WRITE(*,'(A)') &
     ' momentum of Bloch states in first-principles calculations",'
 WRITE(*,'(A)') &
-    ' arXiv:2612.06019 (2026), https://arxiv.org/abs/2612.06019'
+    ' arXiv:2612.06019 (2026), https://doi.org/10.48550/arXiv.2612.06019'
 WRITE(*,'(/,A)') &
     ' Please also give the Git commit from which the results originated:'
 WRITE(*,'(A)') ' '//TRIM(version_string)

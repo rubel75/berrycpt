@@ -13,7 +13,7 @@ BerryCPT is written in Fortran and is intended for Linux-based systems.
 
 The `main` branch is the reference version of BerryCPT. Every output file records the Git commit of the build in its first header line, and the same commit is printed at the end of each run. Results should be reported together with that commit. Older tagged releases predate the current implementation and should not be used.
 
-The following functionality has been validated, as described in the accompanying paper ([arXiv:2612.06019](https://arxiv.org/abs/2612.06019)):
+The following functionality has been validated, as described in the accompanying paper ([arXiv:2612.06019](https://doi.org/10.48550/arXiv.2612.06019)):
 
 - Berry curvature and OAM from WIEN2k and VASP (MoS2 monolayer, compared between the two codes and with Wannier interpolation)
 - sigma_z spin Berry curvature from WIEN2k with SOC (Bi2Se3 in the R-3m and Pnma phases, Sb2TeSe2)
@@ -556,7 +556,7 @@ The blocks are formed with a fixed tolerance of $`10^{-5}`$ Ha (see [Degenerate 
 
 Please cite the following paper in publications and other scholarly work that use BerryCPT or results generated with it:
 
-> A. F. Gomez-Bastidas, P. Blaha, and O. Rubel, "BerryCPT: A perturbation-theory code for the Berry curvature and orbital angular momentum of Bloch states in first-principles calculations", [arXiv:2612.06019](https://arxiv.org/abs/2612.06019) (2026).
+> A. F. Gomez-Bastidas, P. Blaha, and O. Rubel, "BerryCPT: A perturbation-theory code for the Berry curvature and orbital angular momentum of Bloch states in first-principles calculations", arXiv:2612.06019 (2026), [doi:10.48550/arXiv.2612.06019](https://doi.org/10.48550/arXiv.2612.06019).
 
 ```bibtex
 @misc{GomezBastidas_arXiv_2026,
@@ -566,7 +566,7 @@ Please cite the following paper in publications and other scholarly work that us
   eprint        = {2612.06019},
   archivePrefix = {arXiv},
   primaryClass  = {cond-mat.mtrl-sci},
-  url           = {https://arxiv.org/abs/2612.06019}
+  doi           = {10.48550/arXiv.2612.06019}
 }
 ```
 
