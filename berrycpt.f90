@@ -692,15 +692,19 @@ WRITE(*,'(A)') ' Completed the main spin and k-point loops.'
 CALL write_output_summary()
 
 WRITE(*,'(/,A)') &
-    ' Please cite BerryCPT in publications and other scholarly work'
+    ' Please cite the following paper in publications and other scholarly work'
 WRITE(*,'(A)') &
-    ' that use this software or results generated with it, giving the'
+    ' that use BerryCPT or results generated with it:'
+WRITE(*,'(/,A)') &
+    ' A. F. Gomez-Bastidas, P. Blaha, and O. Rubel, "BerryCPT: A'
 WRITE(*,'(A)') &
-    ' Git commit from which the results originated. Suggested citation:'
+    ' perturbation-theory code for the Berry curvature and orbital angular'
 WRITE(*,'(A)') &
-    ' Rubel, O. (2024). BerryCPT: Calculates Berry curvature using perturbation'
+    ' momentum of Bloch states in first-principles calculations",'
 WRITE(*,'(A)') &
-    ' theory [Computer software]. https://github.com/rubel75/berrycpt,'
-WRITE(*,'(A)') ' '//TRIM(version_string)//'.'
+    ' arXiv:2612.06019 (2026), https://arxiv.org/abs/2612.06019'
+WRITE(*,'(/,A)') &
+    ' Please also give the Git commit from which the results originated:'
+WRITE(*,'(A)') ' '//TRIM(version_string)
 
 END PROGRAM berrycpt
