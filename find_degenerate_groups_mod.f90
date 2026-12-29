@@ -1,11 +1,11 @@
 MODULE find_degenerate_groups_mod
 
-USE precision_mod, ONLY: sp
+USE precision_mod, ONLY: sp, dp
 
 IMPLICIT NONE
 
 PRIVATE
-PUBLIC :: find_degenerate_groups
+PUBLIC :: find_degenerate_groups, average_group_occupations
 
 
 CONTAINS
@@ -246,5 +246,162 @@ DO ispin = 1, nstot
 END DO
 
 END SUBROUTINE find_degenerate_groups
+
+
+SUBROUTINE average_group_occupations( &
+    nstot, nktot, nbk, ene, dg_groupk, & ! in
+    occupation_tolerance, &              ! in
+    occup)                               ! in/out
+
+! Distribute the electrons (or holes) of every degenerate group equally over
+! all bands of the group. A warning with explicit values is printed for each
+! group in which the occupations differ by more than occupation_tolerance.
+!
+! Why equal occupations are required
+! ----------------------------------
+! The occupation-weighted total Berry curvature is SUM_n f_n Omega_n. A pair
+! of bands n and m contributes (f_n - f_m) omega_nm to this sum, where omega_nm
+! is the contribution of band m to the Berry curvature of band n, and
+! omega_mn = -omega_nm. For a degenerate group D, degenbc leaves out the pairs
+! within D and returns the eigenvalues of the effective matrix M in ascending
+! order. Hence:
+!
+! (1) Leaving out the pairs within D is exact only if all members of D have
+!     the same occupation.
+! (2) An eigenvalue of M does not belong to a particular DFT band. With unequal
+!     occupations, f_n Omega_n would combine the occupation of a DFT band with
+!     an unrelated eigenvalue.
+!
+! With one common occupation f_D the group contributes f_D * Tr(M), which does
+! not depend on the choice of the DFT eigenvectors within the group.
+!
+! How unequal occupations arise
+! -----------------------------
+! - The DFT code distributes the electrons unevenly over a partially occupied
+!   group (observed in case.weight of WIEN2k).
+! - Smearing assigns slightly different occupations to bands that differ in
+!   energy by less than the degeneracy tolerance (observed in EIGENVAL of VASP).
+! - The Fermi energy given on the command line falls within the energy spread
+!   of a group, so that the step function cuts the group.
+!
+! The average conserves the number of electrons at each k-point. Differences
+! up to occupation_tolerance are averaged without a warning. Groups with
+! identical occupations are not modified. Band-resolved quantities do not
+! depend on occupations and are not affected.
+
+! Eigenvalue-array dimensions
+INTEGER, INTENT(IN) :: &
+    nstot, &         ! total number of spin channels
+    nktot            ! total number of k-points
+
+! Band counts and degenerate-group labels
+INTEGER, INTENT(IN) :: &
+    nbk(:,:), &      ! available bands (k-point, spin)
+    dg_groupk(:,:,:) ! degenerate-group label (band, k-point, spin)
+
+! Eigenvalues and the largest difference of occupations accepted silently
+REAL(KIND=sp), INTENT(IN) :: &
+    ene(:,:,:), &        ! eigenvalues (band, k-point, spin) [Ha]
+    occupation_tolerance
+
+! Occupations
+REAL(KIND=sp), INTENT(INOUT) :: &
+    occup(:,:,:)     ! occupation (band, k-point, spin)
+
+! Loop indices and bounds of the current group
+INTEGER :: &
+    ispin, &
+    ikpt, &
+    iband, &
+    idg1, &          ! first band in the current degenerate group
+    idg2, &          ! last band in the current degenerate group
+    nwarnings        ! number of groups reported in a warning
+
+! Occupations of the current group
+REAL(KIND=dp) :: &
+    group_electrons  ! number of electrons in the group
+REAL(KIND=sp) :: &
+    group_occupation, & ! common occupation after the average
+    difference, &       ! largest difference of occupations in the group
+    difference_max      ! largest difference among all reported groups
+
+nwarnings = 0
+difference_max = 0.0_sp
+
+DO ispin = 1, nstot
+    DO ikpt = 1, nktot
+
+        idg1 = 1
+        DO WHILE (idg1 <= nbk(ikpt,ispin))
+
+            idg2 = idg1
+            DO WHILE (idg2 < nbk(ikpt,ispin))
+                IF (dg_groupk(idg2+1,ikpt,ispin) /= &
+                    dg_groupk(idg1,ikpt,ispin)) EXIT
+                idg2 = idg2 + 1
+            END DO
+
+            difference = MAXVAL(occup(idg1:idg2,ikpt,ispin)) - &
+                MINVAL(occup(idg1:idg2,ikpt,ispin))
+
+            IF (difference > 0.0_sp) THEN
+
+                group_electrons = 0.0_dp
+                DO iband = idg1, idg2
+                    group_electrons = group_electrons + &
+                        REAL(occup(iband,ikpt,ispin),KIND=dp)
+                END DO
+                group_occupation = REAL( &
+                    group_electrons / REAL(idg2-idg1+1,KIND=dp), KIND=sp)
+
+                IF (difference > occupation_tolerance) THEN
+                    nwarnings = nwarnings + 1
+                    difference_max = MAX(difference_max, difference)
+
+                    WRITE(*,'(/,A)') &
+                        ' WARNING: Unequal occupations within a degenerate group'
+                    WRITE(*,'(4(A,I0))') &
+                        ' Spin channel = ', ispin, &
+                        ', k-point = ', ikpt, &
+                        ', degenerate block = ', dg_groupk(idg1,ikpt,ispin), &
+                        ', number of bands = ', idg2 - idg1 + 1
+                    WRITE(*,'(A,F10.6)') &
+                        ' Number of electrons in the group = ', group_electrons
+                    WRITE(*,'(A)') &
+                        '    Band      Energy [Ha]    Occup. before     Occup. after'
+                    DO iband = idg1, idg2
+                        WRITE(*,'(1X,I7,3(1X,F16.8))') &
+                            iband, ene(iband,ikpt,ispin), &
+                            occup(iband,ikpt,ispin), group_occupation
+                    END DO
+                END IF
+
+                occup(idg1:idg2,ikpt,ispin) = group_occupation
+
+            END IF
+
+            idg1 = idg2 + 1
+        END DO
+
+    END DO
+END DO
+
+IF (nwarnings > 0) THEN
+    WRITE(*,'(/,A,I0)') &
+        ' WARNING: Number of degenerate groups with unequal occupations = ', &
+        nwarnings
+    WRITE(*,'(A,F10.6)') &
+        ' Largest difference of occupations within a group = ', difference_max
+    WRITE(*,'(A)') &
+        ' The electrons of each group listed above were distributed equally over'
+    WRITE(*,'(A)') &
+        ' all of its bands. This affects only the occupation-weighted total Berry'
+    WRITE(*,'(A)') &
+        ' curvature. Check the Fermi energy or the DFT occupations if partially'
+    WRITE(*,'(A,/)') &
+        ' occupied degenerate bands are not expected.'
+END IF
+
+END SUBROUTINE average_group_occupations
 
 END MODULE find_degenerate_groups_mod

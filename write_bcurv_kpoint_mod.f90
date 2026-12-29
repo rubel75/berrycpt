@@ -51,7 +51,11 @@ SUBROUTINE write_bcurv_kpoint( &
 !
 !   Omega_total(c) = SUM_n f_n Omega_n(c),
 !
-! where f_n is the DFT or constructed occupation. Occupations enter as sp and
+! where f_n is the DFT or constructed occupation. All bands of a degenerate
+! block must have the same occupation, because the reported eigenvalues do not
+! belong to particular DFT bands and the couplings within the block are left
+! out. This is ensured by average_group_occupations in
+! find_degenerate_groups_mod.f90. Occupations enter as sp and
 ! are explicitly converted to dp before multiplication by the dp Berry
 ! curvature. The sum is accumulated in dp using Kahan compensated summation.
 !

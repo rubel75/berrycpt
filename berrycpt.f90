@@ -165,7 +165,8 @@ USE read_eigenvalues_vasp_mod, ONLY: read_eigenvalues_vasp
 USE read_occupations_wien2k_mod, ONLY: read_occupations_wien2k
 USE construct_occupations_mod, ONLY: construct_occupations
 USE filename_contains_energyso_mod, ONLY: filename_contains_energyso
-USE find_degenerate_groups_mod, ONLY: find_degenerate_groups
+USE find_degenerate_groups_mod, ONLY: &
+    find_degenerate_groups, average_group_occupations
 USE set_spin_suffix_mod, ONLY: set_spin_suffix
 USE open_mommat_files_mod, ONLY: open_mommat_files, close_mommat_files
 USE read_mommat_pij_vasp_mod, ONLY: read_mommat_pij_vasp
@@ -246,7 +247,8 @@ REAL(KIND=sp), ALLOCATABLE :: &
 ! Degeneracy and occupation thresholds
 REAL(KIND=sp), PARAMETER :: &
     energy_tolerance = 1.0E-5_sp, &    ! adjacent-band tolerance [Ha]
-    occupation_tolerance = 1.0E-5_sp   ! threshold for nonzero occupation
+    occupation_tolerance = 1.0E-5_sp   ! threshold for nonzero occupation and for
+                                       ! unequal occupations in a degenerate group
 
 ! Energy differences at the current k-point
 REAL(KIND=sp), ALLOCATABLE :: &
@@ -408,6 +410,14 @@ CALL find_degenerate_groups( &
                   !      = number of groups at each k-point and spin
     nbcderk)      ! out, allocated as nbcderk(nktot,nstot)
                   !      = target-band limit after degeneracy adjustment
+
+!! Assign one common occupation to all bands of each degenerate group
+
+CALL average_group_occupations( &
+    nstot, nktot, nbk, ene, dg_groupk, & ! in
+    occupation_tolerance, &              ! in
+    occup)        ! in/out, modified only for groups with unequal occupations,
+                  !      which are reported in a warning
 
 !! Read the complete VASP WAVEDER record once
 

@@ -375,6 +375,14 @@ The final record for each k-point has `band = 0` and `block = 0`. It contains th
 
 where $f_n$ are the occupations (step-function or from the DFT calculation).
 
+All bands of a degenerate group must have the same occupation. The couplings between the members of the group are left out, which is exact only for equal occupations, and the reported eigenvalues do not belong to particular DFT bands. A group $D$ of $N_D$ bands then contributes $f_D\,\mathrm{Tr}\,M^{\Omega}$ to the total, with
+
+```math
+f_D = \frac{1}{N_D} \sum_{n \in D} f_n .
+```
+
+If the occupations within a group differ, BerryCPT distributes the electrons equally over the group in this way. When they differ by more than $10^{-5}$, it also prints a warning with the k-point, band indices, energies, and occupations before and after. This can happen when the DFT code fills a partially occupied group unevenly, or when the Fermi energy falls within the energy spread of a group.
+
 ### Spin-resolved Berry-curvature quantities
 
 These files are written only when three WIEN2k matrix-element files are supplied:
