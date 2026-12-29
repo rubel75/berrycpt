@@ -77,6 +77,7 @@ MODULE_OBJS = \
 	calculate_bcurv_kpoint_mod.o \
 	calculate_goam_kpoint_mod.o \
 	calculate_oam_kpoint_mod.o \
+	calculate_qmetric_kpoint_mod.o \
 	command_line_args_mod.o \
 	construct_occupations_mod.o \
 	filename_contains_energyso_mod.o \
@@ -94,6 +95,7 @@ MODULE_OBJS = \
 	write_bcurv_kpoint_mod.o \
 	write_goam_kpoint_mod.o \
 	write_oam_kpoint_mod.o \
+	write_qmetric_kpoint_mod.o \
 	write_progress_mod.o
 
 OBJS = $(MODULE_OBJS) berrycpt.o
@@ -171,6 +173,7 @@ degenoam_mod.o: precision_mod.o eigvz_mod.o is_hermitian_mod.o
 calculate_bcurv_kpoint_mod.o: precision_mod.o degenbc_mod.o
 calculate_goam_kpoint_mod.o: precision_mod.o
 calculate_oam_kpoint_mod.o: precision_mod.o degenoam_mod.o
+calculate_qmetric_kpoint_mod.o: precision_mod.o
 
 command_line_args_mod.o: precision_mod.o
 construct_occupations_mod.o: precision_mod.o
@@ -186,6 +189,7 @@ read_waveder_header_mod.o: precision_mod.o
 write_bcurv_kpoint_mod.o: precision_mod.o
 write_goam_kpoint_mod.o: precision_mod.o
 write_oam_kpoint_mod.o: precision_mod.o
+write_qmetric_kpoint_mod.o: precision_mod.o
 write_progress_mod.o: precision_mod.o
 
 berrycpt.o: $(MODULE_OBJS)

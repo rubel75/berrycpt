@@ -1,6 +1,6 @@
 PROGRAM berrycpt
-! BerryCPT calculates band-resolved Berry curvature, orbital angular
-! momentum, and generalized orbital-angular-momentum matrices from
+! BerryCPT calculates band-resolved Berry curvature, quantum metric, orbital
+! angular momentum, and generalized orbital-angular-momentum matrices from
 ! velocity matrix elements obtained from WIEN2k momentum matrix elements
 ! or from VASP wave-function-derivative matrix elements.
 !
@@ -67,6 +67,10 @@ PROGRAM berrycpt
 !   bcurv_ij-up-dn.dat
 !       Sigma_z-normalized spin Berry curvature.
 !
+!   qmetric_ij[-up/-dn].dat
+!       Quantum metric resolved by band and k-point, and quantum metric of
+!       the occupied bands at each k-point.
+!
 !   oam_ij[-up/-dn].dat
 !       Orbital angular momentum resolved by band and k-point.
 !
@@ -81,8 +85,13 @@ PROGRAM berrycpt
 !
 !   yz, zx, xy
 !
-! corresponding to Voigt indices 4, 5, and 6. Berry curvature is
-! reported in bohr^2. Orbital angular momentum is reported in hbar.
+! corresponding to Voigt indices 4, 5, and 6. The quantum metric is a
+! symmetric tensor with the component order
+!
+!   xx, yy, zz, yz, zx, xy
+!
+! corresponding to Voigt indices 1 to 6. Berry curvature and quantum metric
+! are reported in bohr^2. Orbital angular momentum is reported in hbar.
 ! Wave vectors include the factor 2*pi, so the integral of Omega_xy
 ! over a closed two-dimensional Brillouin zone equals 2*pi times the
 ! Chern number. The equations implemented are written out in README.md
@@ -163,7 +172,9 @@ USE read_waveder_header_mod, ONLY: read_waveder_header
 USE read_eigenvalues_wien2k_mod, ONLY: read_eigenvalues_wien2k
 USE read_eigenvalues_vasp_mod, ONLY: read_eigenvalues_vasp
 USE read_occupations_wien2k_mod, ONLY: read_occupations_wien2k
-USE construct_occupations_mod, ONLY: construct_occupations
+USE construct_occupations_mod, ONLY: &
+    construct_occupations, determine_dft_full_occupation, &
+    report_occupation_range
 USE filename_contains_energyso_mod, ONLY: filename_contains_energyso
 USE find_degenerate_groups_mod, ONLY: &
     find_degenerate_groups, average_group_occupations
@@ -176,6 +187,8 @@ USE open_output_files_mod, ONLY: &
 USE read_mommat_pij_wien2k_kpoint_mod, ONLY: read_mommat_pij_wien2k_kpoint
 USE calculate_bcurv_kpoint_mod, ONLY: calculate_bcurv_kpoint
 USE write_bcurv_kpoint_mod, ONLY: write_bcurv_kpoint
+USE calculate_qmetric_kpoint_mod, ONLY: calculate_qmetric_kpoint
+USE write_qmetric_kpoint_mod, ONLY: write_qmetric_kpoint
 USE calculate_oam_kpoint_mod, ONLY: calculate_oam_kpoint
 USE write_oam_kpoint_mod, ONLY: write_oam_kpoint
 USE calculate_goam_kpoint_mod, ONLY: calculate_goam_kpoint
@@ -269,10 +282,15 @@ COMPLEX(KIND=sp), ALLOCATABLE :: &
 COMPLEX(KIND=sp), ALLOCATABLE :: &
     vijks(:,:,:,:,:)   ! VASP velocity matrix elements (component, target, transition, k-point, spin) [a.u.]
 
-! Band-resolved Berry curvature and orbital angular momentum
+! Band-resolved Berry curvature, quantum metric, and orbital angular momentum
 REAL(KIND=dp), ALLOCATABLE :: &
     bcurv(:,:), &      ! Omega_yz, Omega_zx, Omega_xy by target band [bohr^2]
+    qmetric(:,:), &    ! g_xx, g_yy, g_zz, g_yz, g_zx, g_xy by target band [bohr^2]
     oam(:,:)           ! L_yz, L_zx, L_xy by target band [hbar]
+
+! Quantum metric of the occupied bands
+REAL(KIND=dp) :: &
+    qmetric_total(6)   ! g_xx, g_yy, g_zz, g_yz, g_zx, g_xy [bohr^2]
 
 ! Generalized orbital-angular-momentum matrices
 COMPLEX(KIND=dp), ALLOCATABLE :: &
@@ -418,6 +436,20 @@ CALL average_group_occupations( &
     occupation_tolerance, &              ! in
     occup)        ! in/out, modified only for groups with unequal occupations,
                   !      which are reported in a warning
+
+!! Occupation of a full band and range of the DFT occupations
+!! Needed for the quantum metric of the occupied bands. With a Fermi energy, both
+!! are already defined by construct_occupations.
+
+IF (dftocc) THEN
+    CALL determine_dft_full_occupation( &
+        nstot, nktot, nbk, ene, occup, & ! in
+        full_occupation)                 ! out, full-band occupation
+    WRITE(*,'(A,F4.1)') ' Full band occupation = ', full_occupation
+    CALL report_occupation_range( &
+        nstot, nktot, nbk, occup, full_occupation, & ! in
+        occupation_tolerance)                        ! in
+END IF
 
 !! Read the complete VASP WAVEDER record once
 
@@ -584,6 +616,28 @@ DO ispin = 1, nstot
             DEALLOCATE(vijSPIN)
 
         END IF
+
+        !! Quantum metric
+
+        CALL calculate_qmetric_kpoint( &
+            nbki, nbcderki, &                       ! in
+            dg_groupk(1:nbki,ikpt,ispin), &         ! in
+            vij, dEij, &                            ! in
+            occup(1:nbki,ikpt,ispin), &             ! in
+            full_occupation, &                      ! in
+            qmetric, &                              ! out, allocated as
+                                                    ! qmetric(nbcderki,6)
+                                                    ! = (target band,
+                                                    !    xx/yy/zz/yz/zx/xy)
+                                                    ! in bohr^2
+            qmetric_total)                          ! out, occupied bands
+
+        CALL write_qmetric_kpoint( &
+            output_units%qmetric, ikpt, nbki, nbcderki, & ! in
+            dg_groupk(1:nbki,ikpt,ispin), &               ! in
+            qmetric, qmetric_total)                       ! in
+
+        DEALLOCATE(qmetric)
 
         !! Ordinary orbital angular momentum
 

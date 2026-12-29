@@ -273,7 +273,9 @@ SUBROUTINE average_group_occupations( &
 !     an unrelated eigenvalue.
 !
 ! With one common occupation f_D the group contributes f_D * Tr(M), which does
-! not depend on the choice of the DFT eigenvectors within the group.
+! not depend on the choice of the DFT eigenvectors within the group. The total
+! quantum metric requires equal occupations for the same reason (see
+! calculate_qmetric_kpoint_mod.f90).
 !
 ! How unequal occupations arise
 ! -----------------------------
@@ -395,11 +397,11 @@ IF (nwarnings > 0) THEN
     WRITE(*,'(A)') &
         ' The electrons of each group listed above were distributed equally over'
     WRITE(*,'(A)') &
-        ' all of its bands. This affects only the occupation-weighted total Berry'
+        ' all of its bands. This affects only the totals of the Berry curvature'
     WRITE(*,'(A)') &
-        ' curvature. Check the Fermi energy or the DFT occupations if partially'
+        ' and of the quantum metric. Check the Fermi energy or the DFT occupations'
     WRITE(*,'(A,/)') &
-        ' occupied degenerate bands are not expected.'
+        ' if partially occupied degenerate bands are not expected.'
 END IF
 
 END SUBROUTINE average_group_occupations

@@ -5,7 +5,8 @@ USE precision_mod, ONLY: sp
 IMPLICIT NONE
 
 PRIVATE
-PUBLIC :: construct_occupations
+PUBLIC :: construct_occupations, determine_dft_full_occupation, &
+    report_occupation_range
 
 
 CONTAINS
@@ -75,7 +76,7 @@ ELSE
             'The VASP occupation array has inconsistent dimensions') ! in
     END IF
 
-    CALL determine_vasp_full_occupation( &
+    CALL determine_dft_full_occupation( &
         nstot, nktot, nbk, ene, occup, & ! in
         full_occupation)                 ! out
 END IF
@@ -222,7 +223,7 @@ END DO
 END FUNCTION lowercase
 
 
-SUBROUTINE determine_vasp_full_occupation( &
+SUBROUTINE determine_dft_full_occupation( &
         nstot, nktot, nbk, ene, occup, &
         full_occupation)
 
@@ -232,12 +233,13 @@ INTEGER, INTENT(IN) :: nstot, nktot
 ! Number of eigenvalues at each k-point and spin
 INTEGER, INTENT(IN) :: nbk(:,:)
 
-! VASP eigenvalues [Ha] and occupations read from EIGENVAL
+! Eigenvalues [Ha] and occupations read from the DFT calculation (EIGENVAL of
+! VASP, or case.energy and case.weight of WIEN2k)
 REAL(KIND=sp), INTENT(IN) :: &
     ene(:,:,:), &
     occup(:,:,:)
 
-! Occupation of a fully occupied VASP band
+! Occupation of a fully occupied band, taken from the lowest eigenvalue
 REAL(KIND=sp), INTENT(OUT) :: full_occupation
 
 ! Band, k-point, and spin counters
@@ -277,7 +279,7 @@ DO ispin = 1, nstot
         spin_full_occupation = 2.0_sp
     ELSE
         WRITE(*,'(/,A)') &
-            ' ERROR: Unable to determine the full VASP band occupation'
+            ' ERROR: Unable to determine the full DFT band occupation'
         WRITE(*,'(A,I0)') ' Spin channel = ', ispin
         WRITE(*,'(A,ES16.8)') ' Lowest eigenvalue [Ha] = ', lowest_energy
         WRITE(*,'(A,ES16.8)') &
@@ -292,7 +294,7 @@ DO ispin = 1, nstot
         occupation_tolerance) THEN
 
         WRITE(*,'(/,A)') &
-            ' ERROR: Inconsistent full occupations in VASP spin channels'
+            ' ERROR: Inconsistent full occupations in the spin channels'
         WRITE(*,'(A,F4.1)') &
             ' Full occupation in spin channel 1 = ', full_occupation
         WRITE(*,'(A,I0,A,F4.1)') &
@@ -302,7 +304,82 @@ DO ispin = 1, nstot
     END IF
 END DO
 
-END SUBROUTINE determine_vasp_full_occupation
+END SUBROUTINE determine_dft_full_occupation
+
+
+SUBROUTINE report_occupation_range( &
+        nstot, nktot, nbk, occup, full_occupation, &
+        occupation_tolerance)
+
+! Print a warning when occupations lie outside the range from zero to the
+! occupation of a full band. Some smearing schemes (e.g. Methfessel-Paxton)
+! produce such values near the Fermi energy. They cannot be interpreted as
+! probabilities, and calculate_qmetric_kpoint limits them to the allowed range
+! for the total quantum metric. The occupations themselves are not changed.
+
+! Eigenvalue-array dimensions
+INTEGER, INTENT(IN) :: nstot, nktot
+
+! Number of eigenvalues at each k-point and spin
+INTEGER, INTENT(IN) :: nbk(:,:)
+
+! Occupations, occupation of a full band, and accepted deviation
+REAL(KIND=sp), INTENT(IN) :: &
+    occup(:,:,:), &
+    full_occupation, &
+    occupation_tolerance
+
+! Band, k-point, and spin counters
+INTEGER :: iband, ikpt, ispin
+
+! Number of occupations outside the range, and location of the extreme values
+INTEGER :: &
+    noutside, &
+    lowest(3), & ! spin, k-point, and band of the smallest occupation
+    highest(3)   ! spin, k-point, and band of the largest occupation
+
+noutside = 0
+lowest = [1, 1, 1]
+highest = [1, 1, 1]
+
+DO ispin = 1, nstot
+    DO ikpt = 1, nktot
+        DO iband = 1, nbk(ikpt,ispin)
+            IF (occup(iband,ikpt,ispin) < -occupation_tolerance .OR. &
+                occup(iband,ikpt,ispin) > &
+                full_occupation + occupation_tolerance) THEN
+                noutside = noutside + 1
+            END IF
+            IF (occup(iband,ikpt,ispin) < &
+                occup(lowest(3),lowest(2),lowest(1))) &
+                lowest = [ispin, ikpt, iband]
+            IF (occup(iband,ikpt,ispin) > &
+                occup(highest(3),highest(2),highest(1))) &
+                highest = [ispin, ikpt, iband]
+        END DO
+    END DO
+END DO
+
+IF (noutside == 0) RETURN
+
+WRITE(*,'(/,A,F4.1)') &
+    ' WARNING: Occupations below zero or above the full occupation of ', &
+    full_occupation
+WRITE(*,'(A,I0)') ' Number of such occupations = ', noutside
+WRITE(*,'(A,F12.8,3(A,I0))') &
+    ' Smallest occupation = ', occup(lowest(3),lowest(2),lowest(1)), &
+    ' at spin channel ', lowest(1), ', k-point ', lowest(2), &
+    ', band ', lowest(3)
+WRITE(*,'(A,F12.8,3(A,I0))') &
+    ' Largest occupation  = ', occup(highest(3),highest(2),highest(1)), &
+    ' at spin channel ', highest(1), ', k-point ', highest(2), &
+    ', band ', highest(3)
+WRITE(*,'(A)') &
+    ' In the total quantum metric, these occupations are replaced by zero or by'
+WRITE(*,'(A,/)') &
+    ' the full occupation. All other quantities use the original values.'
+
+END SUBROUTINE report_occupation_range
 
 
 SUBROUTINE validate_dimensions( &
