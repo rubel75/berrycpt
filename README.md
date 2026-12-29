@@ -1,6 +1,6 @@
 # BerryCPT
 
-BerryCPT calculates band-resolved Berry curvature, orbital angular momentum (OAM), and generalized orbital-angular-momentum matrices from density-functional-theory matrix elements.
+BerryCPT calculates band-resolved Berry curvature, quantum metric, orbital angular momentum (OAM), and generalized orbital-angular-momentum matrices from density-functional-theory matrix elements.
 
 Supported electronic-structure codes:
 
@@ -16,12 +16,14 @@ The `main` branch is the reference version of BerryCPT. Every output file record
 The following functionality has been validated, as described in the accompanying paper ([arXiv:2612.06019](https://doi.org/10.48550/arXiv.2612.06019)):
 
 - Berry curvature and OAM from WIEN2k and VASP (MoS2 monolayer, compared between the two codes and with Wannier interpolation)
-- sigma_z spin Berry curvature from WIEN2k with SOC (Bi2Se3 in the R-3m and Pnma phases, Sb2TeSe2)
-- OAM compared with circular-dichroism ARPES (WSe2 monolayer, CoSi, CoSn)
-- spin-projected OAM from WIEN2k with SOC (CoSn)
-- both occupation modes, explicit Fermi energy and DFT occupations
+- total Berry curvature of the occupied states from WIEN2k (MoS2 monolayer, Sb2TeSe2)
+- sigma_z spin Berry curvature from WIEN2k with SOC (MoS2 monolayer, Bi2Se3 in the R-3m and Pnma phases, Sb2TeSe2)
+- OAM compared with circular-dichroism ARPES (WSe2 monolayer, CoSi) and with measured g factors (WSe2 monolayer)
+- spin-projected OAM from WIEN2k with SOC, compared with spin-resolved circular-dichroism ARPES (CoSn)
 
-Generalized OAM matrices are implemented but are not part of that validation. Spin-polarized calculations with SOC have not been validated.
+The BerryCPT calculations in the paper include SOC, are not spin-polarized, and use an explicit Fermi energy. DFT occupations (`--dftocc`) were checked on the CoSi tests.
+
+Generalized OAM matrices and the quantum metric are implemented but are not part of that validation. The quantum metric was checked against an analytical two-level model and against an independent evaluation from the matrix elements of the CoSi tests. Spin-polarized calculations with SOC have not been validated.
 
 ## Installation
 
@@ -70,9 +72,10 @@ The matrix-element and eigenvalue files used in one BerryCPT calculation
 must originate from the same DFT calculation.
 
 The number of unoccupied bands must be convergence-tested. Contributions
-from remote bands decrease as $`1/(\Delta E)^2`$ for Berry curvature, but
-only as $`1/\Delta E`$ for OAM and generalized OAM. Consequently, OAM
-normally requires a larger energy window than Berry curvature.
+from remote bands decrease as $`1/(\Delta E)^2`$ for Berry curvature and
+quantum metric, but only as $`1/\Delta E`$ for OAM and generalized OAM.
+Consequently, OAM normally requires a larger energy window than Berry
+curvature and quantum metric.
 
 ### Matrix elements and limitations
 
@@ -330,6 +333,8 @@ M_{nm}^{L} = \frac{\mathrm{i} m_0 \hbar}{2} \sum_{n' \notin D}
 
 For a single band ($`n = m`$) both reduce to the non-degenerate expressions. The reported values inside a degenerate block are eigenvalues of the effective matrix, not expectation values attached to the original unrotated DFT eigenvectors.
 
+For the quantum metric, BerryCPT reports the average over the degenerate group instead of eigenvalues (see [Quantum metric](#quantum-metric)).
+
 The target-band cutoff is adjusted so that it never divides a degenerate group. For WIEN2k, the initial target range is up to twice the largest occupied-band index, limited by the number of available bands. For VASP, the initial target range is read from `NBANDS_CDER` in `WAVEDER`.
 
 ## Output conventions
@@ -342,15 +347,23 @@ yz, zx, xy
 
 These correspond to Voigt indices 4, 5, and 6, so that, for example, $`\Omega_{xy,n}`$ of a non-degenerate band is the $`z`$ component of the pseudovector $`\boldsymbol{\Omega}_n`$. For bands in degenerate blocks, see [Limitations](#limitations).
 
+The quantum metric is a symmetric tensor with the component order:
+
+```text
+xx, yy, zz, yz, zx, xy
+```
+
+These correspond to Voigt indices 1 to 6.
+
 Units and conventions:
 
-- Berry curvature and spin Berry curvature: bohr²
+- Berry curvature, spin Berry curvature, and quantum metric: bohr²
 - OAM, spin-projected OAM, and generalized OAM: $`\hbar`$
 - Wave vectors include the factor $`2\pi`$. The Berry curvature therefore has the dimension of length squared, and its integral over a closed two-dimensional Brillouin zone equals $`2\pi`$ times the Chern number, $`\int_\mathrm{BZ} \Omega_{xy}(\mathbf{k})\, d^2k = 2\pi C`$.
 
 The units are also stated in the header of every output file. Existing output files are replaced. Every output file contains a detailed header describing its columns, k-point organization, band ranges, degenerate-block labels, and units. At normal termination, BerryCPT prints a summary of the output files that were created and closed successfully.
 
-The expressions below are written in the same form as in the accompanying paper. The $`\mathbf{k}`$ label is omitted, and all matrix elements and energies refer to the same $`\mathbf{k}`$ point. Internally BerryCPT works with velocity matrix elements in Hartree atomic units ($`\hbar = m_0 = 1`$), where a WIEN2k momentum matrix element $`\mathbf{p}_{nn'}`$ and the velocity $`\mathbf{p}_{nn'}/m_0`$ have the same numerical value.
+The expressions below are written in the same form as in the accompanying paper, which does not cover the quantum metric. The $`\mathbf{k}`$ label is omitted, and all matrix elements and energies refer to the same $`\mathbf{k}`$ point. Internally BerryCPT works with velocity matrix elements in Hartree atomic units ($`\hbar = m_0 = 1`$), where a WIEN2k momentum matrix element $`\mathbf{p}_{nn'}`$ and the velocity $`\mathbf{p}_{nn'}/m_0`$ have the same numerical value.
 
 ### Ordinary Berry curvature
 
@@ -416,6 +429,60 @@ where $`J^{(\sigma_z)}_{\alpha,nn'}`$ is the matrix element of the $`\sigma_z`$-
 The files `bcurv_ij-up.dat` and `bcurv_ij-dn.dat` contain the spin-up and spin-down contributions, obtained by replacing $`J^{(\sigma_z)}_{\alpha,nn'}`$ with $`v^{\uparrow\uparrow}_{\alpha,nn'}`$ or $`v^{\downarrow\downarrow}_{\alpha,nn'}`$. Their difference is the $`\sigma_z`$ spin Berry curvature.
 
 For non-degenerate bands, linear combinations of these quantities follow directly from the operator definitions. Inside a degenerate block, the three effective matrices are diagonalized separately. Their ordered eigenvalues must not be combined band by band. Linear relations remain valid at the matrix level and for block traces.
+
+### Quantum metric
+
+Output file:
+
+```text
+qmetric_ij[-up/-dn].dat
+```
+
+For an isolated band $`n`$,
+
+```math
+g_{\alpha\beta,n} = \hbar^2 \,\mathrm{Re} \sum_{n' \neq n}
+\frac{v_{\alpha,nn'}\, v_{\beta,n'n}}{(E_{n} - E_{n'})^2} .
+```
+
+This is the real part of the quantum geometric tensor. The Berry curvature is its imaginary part multiplied by $`-2`$ ([Phys. Rev. B 97, 201117 (2018)](https://doi.org/10.1103/PhysRevB.97.201117)).
+
+Each k-point block contains:
+
+```text
+# KP: k  NBANDS_OUT: Nout  NBANDS_TRANS: Ntrans
+band  block  g_xx  g_yy  g_zz  g_yz  g_zx  g_xy
+```
+
+All bands of a degenerate group $`D`$ of $`N_D`$ bands have the same record, which is the average
+
+```math
+g_{\alpha\beta,D} = \frac{\hbar^2}{N_D} \,\mathrm{Re} \sum_{n \in D}\, \sum_{n' \notin D}
+\frac{v_{\alpha,nn'}\, v_{\beta,n'n}}{(E_{n} - E_{n'})^2} .
+```
+
+The sum over $`n \in D`$ is the trace of the quantum metric of the group. It does not depend on the choice of the DFT eigenvectors within the group ([Phys. Rev. B 106, 165133 (2022)](https://doi.org/10.1103/PhysRevB.106.165133)). Eigenvalues are not reported, because the eigenvalues of different components belong to different states in general. Combined in one record, they could violate the condition $`g_{xx}\,g_{yy} \geq g_{xy}^2`$, which holds for every state.
+
+The final record for each k-point has `band = 0` and `block = 0`. It contains the quantum metric of the occupied bands
+
+```math
+g_{\alpha\beta} = F \hbar^2 \,\mathrm{Re} \sum_{n,n'} \tilde{f}_{n} \left(1 - \tilde{f}_{n'}\right)
+\frac{v_{\alpha,nn'}\, v_{\beta,n'n}}{(E_{n} - E_{n'})^2} ,
+\qquad
+\tilde{f}_{n} = f_{n}/F ,
+```
+
+where $`F`$ is the occupation of a full band (1 or 2). Pairs of bands within one degenerate group are left out. The bands of a group have the same occupation, as described for the [ordinary Berry curvature](#ordinary-berry-curvature).
+
+Unlike the total Berry curvature, this total is not the occupation-weighted sum of the band records. The coupling between two bands enters the metric of both bands with the same sign, so the couplings between occupied bands do not cancel in such a sum. For completely filled and empty bands, the total is the metric of the occupied states ([SciPost Phys. 20, 093 (2026)](https://doi.org/10.21468/SciPostPhys.20.3.093), Eq. 3c with $`p = 0`$).
+
+For partial occupations:
+
+- The weight $`\tilde{f}_{n}(1 - \tilde{f}_{n'})`$ is that of the interband part in [Phys. Rev. B 114, 365111 (2026)](https://doi.org/10.1103/9y7y-6pt4), Eq. 20, which was derived at zero temperature. Its use for fractional occupations is a choice made in BerryCPT.
+- In metals, the metric of the ground state also has an intraband part, which diverges due to the Fermi surface. This part is not included.
+- Some smearing schemes give occupations below zero or above $`F`$. In this total, they are replaced by zero or $`F`$, and a warning is printed.
+
+With `--dftocc`, $`F`$ is taken from the lowest band, which must be completely filled.
 
 ### Ordinary OAM
 
@@ -495,15 +562,16 @@ The formulation was developed from Eq. (2) of Faria Junior et al., “Generalize
 
 ## Numerical convergence
 
-Berry curvature, OAM, and generalized OAM all depend on intermediate-state sums. For a remote intermediate state separated by an energy `Delta E`, the energy denominator suppresses its contribution as:
+Berry curvature, quantum metric, OAM, and generalized OAM all depend on intermediate-state sums. For a remote intermediate state separated by an energy `Delta E`, the energy denominator suppresses its contribution as:
 
 ```text
 Berry curvature:  1/(Delta E)^2
+Quantum metric:   1/(Delta E)^2
 OAM:              1/(Delta E)
 Generalized OAM:  1/(Delta E)
 ```
 
-Berry curvature therefore generally converges faster with the number and energy range of unoccupied bands. OAM and generalized OAM normally require a larger intermediate-state window. This comparison concerns the denominator dependence. The matrix elements, near-degenerate states, and quality of the high-energy eigenstates also affect the observed convergence.
+Berry curvature and quantum metric therefore generally converge faster with the number and energy range of unoccupied bands. OAM and generalized OAM normally require a larger intermediate-state window. This comparison concerns the denominator dependence. The matrix elements, near-degenerate states, and quality of the high-energy eigenstates also affect the observed convergence. All contributions to the diagonal components of the quantum metric (xx, yy, zz) are non-negative, so a truncated band sum always underestimates them.
 
 Convergence must be checked with respect to:
 
@@ -523,7 +591,7 @@ Agreement for one material or one band range does not establish convergence for 
 - **WIEN2k, spin-orbit coupling.** The spin-orbit correction to the velocity operator is not included. Its effect on low-energy states is negligible (see [Matrix elements and limitations](#matrix-elements-and-limitations)).
 - **VASP.** `WAVEDER` contains no spin-diagonal matrix elements, so spin-resolved quantities are available only from WIEN2k.
 
-Berry curvature and OAM involve only first derivatives of the Hamiltonian, so the second-derivative term that limits effective masses calculated from VASP velocity matrix elements does not enter here.
+Berry curvature, quantum metric, and OAM involve only first derivatives of the Hamiltonian, so the second-derivative term that limits effective masses calculated from VASP velocity matrix elements does not enter here.
 
 ### Finite band sums
 
@@ -537,22 +605,22 @@ In a degenerate block, each pseudovector component (yz, zx, xy) has its own effe
 - the band index labels the ascending order of each component, not a state, so following one band index across k does not follow one state,
 - different quantities (e.g., spin-up and spin-down contributions) must not be combined band by band either (see [Spin-resolved Berry-curvature quantities](#spin-resolved-berry-curvature-quantities)).
 
-The following quantities remain well defined: the eigenvalues of each component separately, the block trace of each component (a proper pseudovector of the block, which also enters the occupation-weighted total), and the eigenvalues of the projection of the three matrices onto a fixed direction. In centrosymmetric materials with spin-orbit coupling, every band belongs to a Kramers pair, and the matrices of such a pair are traceless. The block trace then vanishes, while the eigenvalues of each component are ±Ω (hidden Berry curvature or OAM, e.g., of opposite sign on the two layers of a bulk 2H transition-metal dichalcogenide). The same applies to the OAM and to the spin-resolved quantities.
+The following quantities remain well defined: the eigenvalues of each component separately, the block trace of each component (a proper pseudovector of the block, which also enters the occupation-weighted total), and the eigenvalues of the projection of the three matrices onto a fixed direction. In nonmagnetic centrosymmetric materials with spin-orbit coupling, every band belongs to a Kramers pair, and the Berry-curvature and OAM matrices of such a pair are traceless. The block trace then vanishes, while the eigenvalues of each component are ±Ω (hidden Berry curvature or OAM, e.g., of opposite sign on the two layers of a bulk 2H transition-metal dichalcogenide). The spin-resolved quantities are not subject to this constraint, and their block traces are finite in general.
 
 ### Degeneracy lifted at first order
 
-Degenerate perturbation theory assumes that the degeneracy is not lifted at first order in k. At points where bands cross linearly (e.g., Weyl or multifold fermions, such as CoSi at Γ), the band-resolved Berry curvature and OAM diverge on approaching the crossing. The values of a degenerate block at the crossing itself include only the couplings to bands outside the block and do not represent the crossing. Use band-resolved values at a finite distance from the crossing, or integrated quantities (e.g., the Chern number of each band on a surface enclosing the crossing).
+Degenerate perturbation theory assumes that the degeneracy is not lifted at first order in k. At points where bands cross linearly (e.g., Weyl or multifold fermions, such as CoSi at Γ), the band-resolved Berry curvature, quantum metric, and OAM diverge on approaching the crossing. The values of a degenerate block at the crossing itself include only the couplings to bands outside the block and do not represent the crossing. Use band-resolved values at a finite distance from the crossing, or integrated quantities (e.g., the Chern number of each band on a surface enclosing the crossing).
 
 ### Degeneracy tolerance
 
-The blocks are formed with a fixed tolerance of $`10^{-5}`$ Ha (see [Degenerate bands](#degenerate-bands)). States that are split by less than the tolerance are treated as one block, so band-resolved values near band crossings may change with the tolerance. Integrated quantities are not affected when the merged states have the same occupation.
+The blocks are formed with a fixed tolerance of $`10^{-5}`$ Ha (see [Degenerate bands](#degenerate-bands)). States that are split by less than the tolerance are treated as one block, so band-resolved values near band crossings may change with the tolerance. Integrated quantities are not affected when the merged states have the same occupation. For the total quantum metric, the merged states must be either all filled or all empty.
 
 ### Approximations and validation
 
 - The spin-up-projected OAM is an approximation for spinors that are not spin-pure (see [Spin-up-projected OAM](#spin-up-projected-oam)).
 - The spin Berry curvature depends on the spin quantization axis set in the WIEN2k SOC calculation.
 - The off-diagonal elements of the generalized OAM matrices depend on the phases of the DFT eigenvectors (see [Generalized OAM](#generalized-oam)).
-- Generalized OAM and spin-polarized calculations with SOC have not been validated (see [Status](#status)).
+- Generalized OAM and spin-polarized calculations with SOC have not been validated, and the quantum metric is not covered by the paper (see [Status](#status)).
 
 ## Notes
 
