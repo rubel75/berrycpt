@@ -96,7 +96,14 @@ $`\mathbf{v}_{nn'} = \mathbf{p}_{nn'}/m_0`$. This has the following consequences
 - With SOC, the matrix elements are taken between spinor states, so SOC enters
   through the wave functions. The spin-orbit correction to the velocity
   operator itself, $`(\hbar/4m_0^2c_0^2)\,\hat{\boldsymbol{\sigma}}\times\nabla V`$,
-  is not included.
+  is not included. Its effect on low-energy states is negligible
+  ([Phys. Rev. B 98, 245410 (2018)](https://doi.org/10.1103/PhysRevB.98.245410)).
+  For a local potential, the correction to the velocity matrix element equals the
+  matrix element of $`\hat{\mathbf{p}}\times\hat{\boldsymbol{\sigma}}/m_0`$ multiplied by
+  $`\mathrm{i}(E_{n}-E_{n'})/(4m_0c_0^2)`$
+  ([Eur. Phys. J. B 90, 246 (2017)](https://doi.org/10.1140/epjb/e2017-80266-5)).
+  The magnitude of this factor is only of the order of $`10^{-3}`$ even for energy
+  differences of nearly 3 keV.
 
 VASP (`WAVEDER`) provides the derivative overlaps in the form
 $`\langle u_{n\mathbf{k}} | -\mathrm{i}\nabla_{\mathbf{k}} u_{n'\mathbf{k}} \rangle = -\mathbf{r}_{nn'}`$,
@@ -511,7 +518,7 @@ Agreement for one material or one band range does not establish convergence for 
 ### Matrix elements
 
 - **WIEN2k, nonlocal potentials.** WIEN2k provides momentum matrix elements, which equal velocity matrix elements only for a local potential. Hybrid functionals are therefore not supported (see [Matrix elements and limitations](#matrix-elements-and-limitations)).
-- **WIEN2k, spin-orbit coupling.** The spin-orbit correction to the velocity operator is not included.
+- **WIEN2k, spin-orbit coupling.** The spin-orbit correction to the velocity operator is not included. Its effect on low-energy states is negligible (see [Matrix elements and limitations](#matrix-elements-and-limitations)).
 - **VASP.** `WAVEDER` contains no spin-diagonal matrix elements, so spin-resolved quantities are available only from WIEN2k.
 
 Berry curvature and OAM involve only first derivatives of the Hamiltonian, so the second-derivative term that limits effective masses calculated from VASP velocity matrix elements does not enter here.
